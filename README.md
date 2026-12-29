@@ -20,6 +20,8 @@ A JSON file like above will validate the `Person` type from `./src/types/person.
 
 If the path starts with a dot, it will be resolved relative to the JSON file. Otherwise it will be relative to the current workspace folder.
 
+You can also use the JavaScript extension from an ESM import. For example, `tsschema://src/types/person.js#Person` resolves to `src/types/person.ts` when that source file exists, even without a `baseUrl` in `tsconfig.json`.
+
 ### `tsschema:///#<TYPE_NAME>`
 
 ```jsonc

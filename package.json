@@ -32,6 +32,7 @@
     "vscode:prepublish": "npm run build",
     "start": "vite build --watch --mode development --minify false",
     "build": "vite build",
+    "test": "npm run build && node --test test/esm.test.cjs",
     "package": "vsce package",
     "publish": "vsce publish"
   },

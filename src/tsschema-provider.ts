@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
+  type CompilerOptions,
   parseConfigFileTextToJson,
   parseJsonConfigFileContent,
   resolveModuleName,
@@ -73,24 +74,35 @@ export class TSSchemaProvider implements vscode.TextDocumentContentProvider {
 			tsconfig = files[0]?.fsPath;
 		}
 
-		let resolvedFileName = fullPath;
+		let options: CompilerOptions = {};
 		if (tsconfig && fPath && fullPath) {
 			const tsconfigDir = dirname(tsconfig);
 			const json = parseConfigFileTextToJson(
 				tsconfig,
 				readFileSync(tsconfig, "utf8"),
 			);
-			const parsed = parseJsonConfigFileContent(
+			options = parseJsonConfigFileContent(
 				json.config,
 				sys,
 				tsconfigDir,
 				{},
 				tsconfig,
-			);
+			).options;
+		}
 
-			const t = resolve(relativeTo, "./index.ts");
-			const res = resolveModuleName(fPath, t, parsed.options, sys);
-			resolvedFileName = res.resolvedModule?.resolvedFileName || fullPath;
+		let resolvedFileName = fullPath;
+		if (fullPath) {
+			const containingFile = resolve(relativeTo ?? dirname(fullPath), "index.ts");
+			const resolveSource = (path: string) =>
+				resolveModuleName(path, containingFile, options, sys).resolvedModule
+					?.resolvedFileName;
+
+			// Keep configured aliases first. A workspace path like src/config.js
+			// can look like a package, so also try it as a file for .js -> .ts.
+			resolvedFileName =
+				(tsconfig ? resolveSource(fPath) : undefined) ??
+				resolveSource(fullPath) ??
+				fullPath;
 		}
 
 		const schema = await this.generateSchema(
